@@ -18,6 +18,9 @@ pub struct FtpStorage {
     password_env: String,
     root: String,
     timeout: Duration,
+    /// Control-connection attempts through this handle (shared across clones;
+    /// counted in `connect()`, read via `connect_count()`).
+    connects: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl FtpStorage {
@@ -58,10 +61,18 @@ impl FtpStorage {
             password_env,
             root,
             timeout: Duration::from_secs(timeout_seconds),
+            connects: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
         })
     }
 
+    /// Control-connection attempts made through this handle (per process).
+    pub fn connect_count(&self) -> u64 {
+        self.connects.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     fn connect(&self) -> Result<FtpStream> {
+        self.connects
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let password = self.password()?;
         let address = (self.host.as_str(), self.port)
             .to_socket_addrs()
@@ -782,6 +793,10 @@ impl Storage for FtpStorage {
 
     fn local_path_for_write(&self, _relative: &str) -> Result<Option<std::path::PathBuf>> {
         Ok(None)
+    }
+
+    fn connect_count(&self) -> u64 {
+        FtpStorage::connect_count(self)
     }
 }
 

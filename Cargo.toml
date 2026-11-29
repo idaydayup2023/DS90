@@ -32,3 +32,36 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+# ── 只读探针示例：显式声明（2026-11-29·站长点名单《无源二进制出件》闸面洞）──
+# 自动发现（autoexamples）下 `examples/*.rs` 被误删只是「少编一个示例」，CI 不会红，
+# 于是那枚探针以**无源二进制**继续在盘面被调用（manifest_bind_probe 案：仓内无源、
+# git 无史、只有 target/ 里的二进制）。显式声明后，缺文件即 `cargo build --examples`
+# 当场失败（配 ci.yml 的同名步骤），杜绝同类盲区。声明顺序按文件名字母序。
+[[example]]
+name = "acq_probe"
+path = "examples/acq_probe.rs"
+
+[[example]]
+name = "identity_probe"
+path = "examples/identity_probe.rs"
+
+[[example]]
+name = "key_probe"
+path = "examples/key_probe.rs"
+
+[[example]]
+name = "manifest_bind_probe"
+path = "examples/manifest_bind_probe.rs"
+
+[[example]]
+name = "manifest_new_probe"
+path = "examples/manifest_new_probe.rs"
+
+[[example]]
+name = "meta_probe"
+path = "examples/meta_probe.rs"
+
+[[example]]
+name = "sha_key_probe"
+path = "examples/sha_key_probe.rs"

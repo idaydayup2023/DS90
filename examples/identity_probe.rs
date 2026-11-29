@@ -46,6 +46,7 @@ fn main() -> anyhow::Result<()> {
             ),
             None => println!("  DS90_VERDICT   = NOT_READY (reason on stderr)"),
         }
+        println!("  storage_connects   = {}", storage.connect_count());
     }
     Ok(())
 }
