@@ -7,7 +7,9 @@
 //!      盘面**无**源轨件（站长 01:4x 令：不准补落额外件）；
 //!   2) manifest.source_path = None——read_ready_artifact 对 None 跳过源轨盘面回读（artifact.rs:231），
 //!      若 Some 会因 source_missing 判 not_ready（源轨只架存 /tmp，非库内部件）。
+//!
 //! 不写盘、不 RETR 正片（只 RETR .ai 一件）。
+//!
 //! 用法: cargo run --release --example manifest_bind_probe -- <config.toml> <video_rel> <source_sha256> <source_kind>
 //!
 //! 源恢复案（2026-11-29·站长点名单，闸门治理权限内）：本例源自 11-19 起只存在于**未纳管的工作副本**
