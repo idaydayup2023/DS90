@@ -43,6 +43,13 @@ pub trait Storage: Send + Sync {
     /// as read-only and must not retain it beyond the current operation.
     fn local_path(&self, relative: &str) -> Result<Option<PathBuf>>;
     fn local_path_for_write(&self, relative: &str) -> Result<Option<PathBuf>>;
+    /// Control-connection attempts made through this handle since it was opened
+    /// (per process). The FTP backend reports the real count; backends that do
+    /// not open network connections report 0. Read-only probes log this value
+    /// so a run can show how many connections it actually consumed.
+    fn connect_count(&self) -> u64 {
+        0
+    }
 }
 
 pub fn open_storage(config: &StorageConfig) -> Result<Box<dyn Storage>> {
