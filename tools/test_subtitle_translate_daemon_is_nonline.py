@@ -10,6 +10,7 @@
 或直接 python3 tools/test_subtitle_translate_daemon_is_nonline.py
 """
 import importlib.util
+import json
 import os
 import unittest
 
@@ -93,6 +94,50 @@ class TestDialogueExceptions(unittest.TestCase):
         # 词表首判在案：MUSIC:/SONG: 等标注即使冒号后含小写仍照留（谱系既有语义）
         self.assertTrue(is_nonline("MUSIC: playing softly"))
         self.assertTrue(is_nonline("TV: the news at ten"))
+
+
+class TestHealthyCountProbe(unittest.TestCase):
+    """W543 单三随行（站长准）：/health 探针一行修回归——headers 走 headers= 位。
+
+    旧坑＝Request(u, {..}) 把 headers 误落第二位置参 data → 自炸
+    `TypeError can't concat str to bytes`，探针恒返 None（55f6 调档闸无牙）。
+    修复面＝headers= 关键字；**探针生效后可触发预检降级**（healthy_count==0 → HEALTH-0_pause）。
+    零网络：monkeypatch urlopen。
+    """
+
+    def setUp(self):
+        self._orig = m.urllib.request.urlopen
+        self._orig_hb = m.HB
+        import tempfile
+        m.HB = os.path.join(tempfile.gettempdir(), "w543_test_hb.jsonl")  # hb 导流，仓面零落笔
+        self.captured = {}
+
+    def tearDown(self):
+        m.urllib.request.urlopen = self._orig
+        m.HB = self._orig_hb
+
+    def _fake_ok(self, payload):
+        def fake(req, timeout=None):
+            self.captured["req"] = req
+            return type("R", (), {"read": lambda self: json.dumps(payload).encode()})()
+        m.urllib.request.urlopen = fake
+
+    def test_probe_passes_auth_header_not_data(self):
+        self._fake_ok({"healthy_count": 2})
+        self.assertEqual(m.healthy_count("KEY123"), 2)
+        req = self.captured["req"]
+        self.assertEqual(req.get_header("Authorization"), "Bearer KEY123")
+        self.assertIsNone(req.data, "headers 又落进 data 位＝坑复落")
+
+    def test_probe_reads_nested_data_shape(self):
+        self._fake_ok({"data": {"healthy_count": 0}})
+        self.assertEqual(m.healthy_count("K"), 0)  # 0＝55f6 停新批信号面可读
+
+    def test_probe_network_error_returns_none(self):
+        def boom(req, timeout=None):
+            raise OSError("connection refused")
+        m.urllib.request.urlopen = boom
+        self.assertIsNone(m.healthy_count("K"))  # 异常吞而不炸、登 hb 归谱系
 
 
 if __name__ == "__main__":
