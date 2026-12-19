@@ -88,8 +88,12 @@ def hb(ev, **kw):
                                         req_ts=round(time.time(), 3), **kw), ensure_ascii=False) + '\n')
 
 def healthy_count(key):
+    # 站长 W543 单三准（12-19）：headers 必走 headers= 位——旧形制把 dict 误落第二位置参 data，
+    # 探针自炸 TypeError can't concat str to bytes（E07/GA 两卷照登 4+8+13 笔）恒返 None。
+    # **行为变更**：修复后探针真实生效——litellm healthy_count==0 时可触发 55f6 预检降级
+    # （HEALTH-0_pause 停新批、在途不 kill），供追溯。
     try:
-        req = urllib.request.Request(HEALTH, {'Authorization': 'Bearer ' + key})
+        req = urllib.request.Request(HEALTH, headers={'Authorization': 'Bearer ' + key})
         d = json.loads(urllib.request.urlopen(req, timeout=10).read())
         return d.get('healthy_count', d.get('data', {}).get('healthy_count'))
     except Exception as e:
